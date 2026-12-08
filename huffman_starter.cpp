@@ -13,6 +13,7 @@
 #include <bits/stdc++.h>
 using namespace std;
 typedef long long ll;
+#define all(x) x.begin(), x.end()
 
 // ---------------------------------------------------------------- given ----
 // Stage key: run this on your answer and show the number to your teacher.
@@ -53,10 +54,91 @@ string onlyBits(const string& s) { string b; for (char c : s) if (c == '0' || c 
 // helper functions you need, write them above, and return the step's answer
 // (see "Your answer" in the handout). Reuse your earlier helpers - later steps
 // are built from earlier ones. Be ready to explain WHY you chose each structure.
+string solveStep1()  { 
+    ifstream fin("s1_text.txt");
+    string s; map<char, int> sm;
+    
+    while (getline(fin, s)){
+        for (char c:s)
+            sm[c]++;
+    }
 
-string solveStep1()  { /* s1_text.txt            */ return ""; }
-string solveStep2()  { /* s2_table.txt           */ return ""; }
-string solveStep3()  { /* clue1_codebook.txt     */ return ""; }
+    vector<pair<int, char>> sv;
+    for (auto &[k, v]:sm)
+        sv.push_back({v, k});
+    sort(all(sv), [](pair<int, char> &a, pair<int, char> &b){
+        return a.first > b.first || (a.first == b.first && a.second < b.second);
+    });
+
+    string out = "";
+    for (pair<int, char> x:sv)
+        out += x.second;
+    
+    return out;
+}
+
+string solveStep2(){ 
+    ifstream fin("s2_table.txt");
+    string s;
+    int part = 0;
+    map<string, char> sm;
+
+    while (getline(fin, s)){
+        if (s[0] == '#'){
+            part++;
+            continue;
+        }
+        if (part == 1){
+            istringstream ss(s);
+            int asciint; string bitstring;
+            ss >> asciint >> bitstring;
+            char ascii_char = asciint;
+            sm[bitstring] = ascii_char;
+        }
+        if (part == 2)
+            break;
+    }
+
+    string out = "", inter = "";
+    for (char c:s){
+        inter += c;
+        if (sm.find(inter) != sm.end())
+            out += sm[inter], inter = "";
+    }
+    return out;
+}
+
+string solveStep3()  { 
+    ifstream fin("clue1_codebook.txt");
+    string s, sss = "";
+    int part = 0;
+    map<string, char> sm;
+
+    while (getline(fin, s)){
+        if (s[0] == '#'){
+            part++;
+            continue;
+        }
+        if (part == 2){
+            istringstream ss(s);
+            int asciint; string bitstring;
+            ss >> asciint >> bitstring;
+            char ascii_char = asciint;
+            sm[bitstring] = ascii_char;
+        }
+        if (part == 3){
+            sss += s;
+        }
+    }
+
+    string out = "", inter = "";
+    for (char c:sss){
+        inter += c;
+        if (sm.find(inter) != sm.end())
+            out += sm[inter], inter = "";
+    }
+    return out;
+}
 string solveStep4()  { /* s4_queue.txt           */ return ""; }
 string solveStep5()  { /* s5_freq.txt            */ return ""; }
 string solveStep6()  { /* clue2_frequency_scroll.txt (in clue2.zip) */ return ""; }
@@ -66,6 +148,10 @@ string solveStep9()  { /* s9_bits.txt            */ return ""; }
 string solveStep10() { /* clue4_sealed_box.huff  (in clue4.zip) */ return ""; }
 string solveStep11() { /* clue5_last_lock.huff   (in clue5.zip) */ return ""; }
 string solveStep12() { /* s12_input.txt -> also save your file as s12.huff */ return ""; }
+
+// int main(){
+//     solveStep2();
+// }
 
 // ----------------------------------------------------------------- main ----
 // Run:  ./huff 3     -> prints step 3's answer and its stage key
