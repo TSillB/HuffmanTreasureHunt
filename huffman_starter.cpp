@@ -70,7 +70,7 @@ string solveStep2(){
     ifstream fin("s2_table.txt");
     string s;
     int part = 0;
-    map<string, char> sm;
+    map<string, char> codes;
 
     while (getline(fin, s)){
         if (s[0] == '#'){
@@ -82,7 +82,7 @@ string solveStep2(){
             int asciint; string bitstring;
             ss >> asciint >> bitstring;
             char ascii_char = asciint;
-            sm[bitstring] = ascii_char;
+            codes[bitstring] = ascii_char;
         }
         if (part == 2)
             break;
@@ -91,8 +91,8 @@ string solveStep2(){
     string out = "", inter = "";
     for (char c:s){
         inter += c;
-        if (sm.find(inter) != sm.end())
-            out += sm[inter], inter = "";
+        if (codes.find(inter) != codes.end())
+            out += codes[inter], inter = "";
     }
     return out;
 }
@@ -101,7 +101,7 @@ string solveStep3()  {
     ifstream fin("clue1_codebook.txt");
     string s, sss = "";
     int part = 0;
-    map<string, char> sm;
+    map<string, char> codes;
 
     while (getline(fin, s)){
         if (s[0] == '#'){
@@ -113,7 +113,7 @@ string solveStep3()  {
             int asciint; string bitstring;
             ss >> asciint >> bitstring;
             char ascii_char = asciint;
-            sm[bitstring] = ascii_char;
+            codes[bitstring] = ascii_char;
         }
         if (part == 3){
             sss += s;
@@ -123,8 +123,8 @@ string solveStep3()  {
     string out = "", inter = "";
     for (char c:sss){
         inter += c;
-        if (sm.find(inter) != sm.end())
-            out += sm[inter], inter = "";
+        if (codes.find(inter) != codes.end())
+            out += codes[inter], inter = "";
     }
     return out;
 }
@@ -175,16 +175,13 @@ struct HTNode{
     HTNode* left = nullptr;
     HTNode* right = nullptr;
 
-    HTNode (int size){
-        this->size = size;
-     }
-
     HTNode (int val, int size){
         this->val = val;
         this->size = size;
     }
 
-    HTNode (int size, HTNode* left, HTNode* right){
+    HTNode (int val, int size, HTNode* left, HTNode* right){
+        this->val = val;
         this->size = size;
         this->left = left;
         this->right = right;
@@ -213,7 +210,7 @@ string solveStep5()  {
         return a->size < b->size || (a->size == b->size && a->val < b->val);
     };
 
-    set<HTNode*, decltype(cmp)> sv(cmp);
+    multiset<HTNode*, decltype(cmp)> sv(cmp);
 
     while (getline(fin, s)){
         if (s[0] == '#'){
@@ -228,10 +225,11 @@ string solveStep5()  {
         }
     }
 
+    int id = 1000;
     while (sv.size() > 1){
         HTNode* l = *sv.begin(); sv.erase(sv.begin());
         HTNode* r = *sv.begin(); sv.erase(sv.begin());
-        sv.insert(new HTNode(l->size+r->size, l, r));
+        sv.insert(new HTNode(id++, l->size+r->size, l, r));
     }
 
     HTNode* root = *sv.begin();
@@ -243,7 +241,58 @@ string solveStep5()  {
         s += v;
     return s;
 }
-string solveStep6()  { /* clue2_frequency_scroll.txt (in clue2.zip) */ return ""; }
+
+void dfs2 (HTNode* node, map<string, char> &codes, string &s){
+    if (node->left == nullptr)
+        codes[s] = *new char(node->val);
+    else {
+        s += '0';
+        dfs2(node->left, codes, s);
+        s.pop_back();
+        s += '1';
+        dfs2(node->right, codes, s);
+        s.pop_back();
+    }
+}
+
+string solveStep6()  {
+    vector<string> parts = partsOf("clue2/clue2_frequency_scroll.txt");
+    parts[1] = onlyBits(parts[1]);
+    istringstream ss(parts[0]);
+
+    auto cmp = [](HTNode* a, HTNode* b){
+        return a->size < b->size || (a->size == b->size && a->val < b->val);
+    };
+
+    multiset<HTNode*, decltype(cmp)> sv(cmp);
+    while ((ss >> std::ws).peek() != istringstream::traits_type::eof()){
+        int asciint, freq;
+        ss >> asciint >> freq;
+        sv.insert(new HTNode(asciint, freq));
+    }
+
+    int id = 1000;
+
+    while (sv.size() > 1){
+        HTNode* l = *sv.begin(); 
+        sv.erase(sv.begin());
+        HTNode* r = *sv.begin(); 
+        sv.erase(sv.begin());
+        sv.insert(new HTNode(id++, l->size+r->size, l, r));
+    }
+
+    HTNode* root = *sv.begin();
+    map<string, char> codes; string s = "";
+    dfs2(root, codes, s);
+
+    string out = "", inter = "";
+    for (char c:parts[1]){
+        inter += c;
+        if (codes.find(inter) != codes.end())
+            out += codes[inter], inter = "";
+    }
+    return out;
+}
 string solveStep7()  { /* s7_freq.txt            */ return ""; }
 string solveStep8()  { /* clue3_tree_map.txt     (in clue3.zip) */ return ""; }
 string solveStep9()  { /* s9_bits.txt            */ return ""; }
@@ -252,7 +301,7 @@ string solveStep11() { /* clue5_last_lock.huff   (in clue5.zip) */ return ""; }
 string solveStep12() { /* s12_input.txt -> also save your file as s12.huff */ return ""; }
 
 // int main(){
-//     solveStep5();
+//     solveStep6();
 // }
 
 // ----------------------------------------------------------------- main ----
