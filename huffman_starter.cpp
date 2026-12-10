@@ -204,6 +204,22 @@ HTNode* buildTree(const map<int, int>& freqMap) {
     return pq.empty() ? nullptr : pq.top();
 }
 
+void serializeTree(HTNode* node, string& out) {
+    if (!node) return;
+
+    if (node->left == nullptr && node->right == nullptr) {
+        out += '1';
+        for (int bit = 7; bit >= 0; --bit) {
+            out += ((node->ascii >> bit) & 1) ? '1' : '0';
+        }
+        return;
+    }
+
+    out += '0';
+    serializeTree(node->left, out);
+    serializeTree(node->right, out);
+}
+
 void dfs (HTNode* node, map<int, string> &codes, string &s){
     if (node->left == nullptr)
         codes[node->ascii] = s;
@@ -302,7 +318,6 @@ string solveStep6()  {
     return out;
 }
 
-
 string solveStep7() {
     vector<string> parts = partsOf("s7_freq.txt");
     istringstream in(parts[0]);
@@ -314,6 +329,7 @@ string solveStep7() {
 
     HTNode* root = buildTree(freqMap);
     string out = "";
+    serializeTree(root, out);
     return out;
 }
 
