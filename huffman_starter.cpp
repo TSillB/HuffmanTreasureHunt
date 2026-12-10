@@ -196,7 +196,7 @@ HTNode* buildTree(const map<int, int>& freqMap) {
         pq.push(new HTNode(ascii, freq, next_id++));
     }
 
-    while (pq.freq() > 1) {
+    while (pq.size() > 1) {
         HTNode* l = pq.top(); pq.pop();
         HTNode* r = pq.top(); pq.pop();
         pq.push(new HTNode(-1, l->freq + r->freq, next_id++, l, r));
@@ -217,39 +217,30 @@ void dfs (HTNode* node, map<int, string> &codes, string &s){
     }
 }
 
-string solveStep5()  {
-    ifstream fin("s5_freq.txt");
-    string s;
-    int part = 0;
+string solveStep5() {
+    string s = partsOf("s5_freq.txt")[0];
+    istringstream ss(s);
 
     auto cmp = [](HTNode* a, HTNode* b){
         return a->freq < b->freq || (a->freq == b->freq && a->ascii < b->ascii);
     };
 
-    set<HTNode*, decltype(cmp)> sv(cmp);
-
-    while (getline(fin, s)){
-        if (s[0] == '#'){
-            part++;
-            continue;
-        }
-        if (part == 1){
-            istringstream ss(s);
-            int asciint, freq;
-            ss >> asciint >> freq;
-            sv.insert(new HTNode(asciint, freq));
-        }
+    multiset<HTNode*, decltype(cmp)> sv(cmp);
+    while ((ss >> ws).peek() != istringstream::traits_type::eof()){
+        int asciint, freq;
+        ss >> asciint >> freq;
+        sv.insert(new HTNode(asciint, freq));
     }
 
-    while (sv.freq() > 1){
+    int id = 1000;
+    while (sv.size() > 1){
         HTNode* l = *sv.begin(); sv.erase(sv.begin());
         HTNode* r = *sv.begin(); sv.erase(sv.begin());
-        sv.insert(new HTNode(l->freq+r->freq, l, r));
+        sv.insert(new HTNode(id++, l->freq+r->freq, l, r));
     }
 
-    HTNode* root = buildTree(freqMap);
-    map<int, string> codes;
-    string s = "";
+    HTNode* root = *sv.begin();
+    map<int, string> codes; s = "";
     dfs(root, codes, s);
 
     s = "";
@@ -282,7 +273,7 @@ string solveStep6()  {
     };
 
     multiset<HTNode*, decltype(cmp)> sv(cmp);
-    while ((ss >> std::ws).peek() != istringstream::traits_type::eof()){
+    while ((ss >> ws).peek() != istringstream::traits_type::eof()){
         int asciint, freq;
         ss >> asciint >> freq;
         sv.insert(new HTNode(asciint, freq));
@@ -290,7 +281,7 @@ string solveStep6()  {
 
     int id = 1000;
 
-    while (sv.freq() > 1){
+    while (sv.size() > 1){
         HTNode* l = *sv.begin(); 
         sv.erase(sv.begin());
         HTNode* r = *sv.begin(); 
@@ -311,6 +302,7 @@ string solveStep6()  {
     return out;
 }
 
+
 string solveStep7() {
     vector<string> parts = partsOf("s7_freq.txt");
     istringstream in(parts[0]);
@@ -322,22 +314,56 @@ string solveStep7() {
 
     HTNode* root = buildTree(freqMap);
     string out = "";
-    serializeTree(root, out);
     return out;
 }
 
-string solveStep8()  { /* clue3_tree_map.txt     (in clue3.zip) */ return ""; }
+string solveStep8()  {
+    vector<string> parts = partsOf("clue3/clue3_tree_map.txt");
+    parts[0] = onlyBits(parts[0]), parts[2] = onlyBits(parts[2]);\
+
+    vector<HTNode*> tree_stack = {new HTNode(-1, -1)}; HTNode* root;
+    for (int i = 1; i < parts[0].size();){
+        char c = parts[0][i];
+        HTNode* temp;
+        if (c == '0')
+            temp = new HTNode(-1, -1), i++;
+        else
+            temp = new HTNode(stoi(parts[0].substr(i+1, 8), nullptr, 2), -1), i += 9;
+
+        while (tree_stack.size() && tree_stack.back()->right != nullptr)
+            root = tree_stack.back(), tree_stack.pop_back();
+
+        if (tree_stack.back()->left == nullptr)
+            tree_stack.back()->left = temp;
+        else
+            tree_stack.back()->right = temp;
+            
+        if (temp->ascii == -1)
+            tree_stack.push_back(temp);
+    }
+    while (tree_stack.size() && tree_stack.back()->right != nullptr)
+        root = tree_stack.back(), tree_stack.pop_back();
+
+    map<string, char> codes; string s = "";
+    dfs2(root, codes, s);
+
+    string out = "", inter = "";
+    for (char c:parts[2]){
+        inter += c;
+        if (codes.find(inter) != codes.end())
+            out += codes[inter], inter = "";
+    }
+    return out;
+}
 string solveStep9()  { /* s9_bits.txt            */ return ""; }
 string solveStep10() { /* clue4_sealed_box.huff  (in clue4.zip) */ return ""; }
 string solveStep11() { /* clue5_last_lock.huff   (in clue5.zip) */ return ""; }
 string solveStep12() { /* s12_input.txt -> also save your file as s12.huff */ return ""; }
 
 // int main(){
-//     solveStep6();
+//     solveStep8();
 // }
 
-// ----------------------------------------------------------------- main ----
-// Run:  ./huff 3     -> prints step 3's answer and its stage key
 int main(int argc, char** argv) {
     if (argc < 2) { cout << "Usage: ./huff <step 1-12>\n"; return 0; }
     int step = atoi(argv[1]);
