@@ -128,7 +128,6 @@ string solveStep3()  {
     }
     return out;
 }
-<<<<<<< HEAD
 
 string solveStep4() {
     string content = readFile("s4_queue.txt");
@@ -169,10 +168,7 @@ while (getline(ss, line)) {
     }
 
     return ans;
-}          
-string solveStep5()  { /* s5_freq.txt            */ return ""; }
-=======
-string solveStep4()  { /* s4_queue.txt           */ return ""; }
+}
 
 struct HTNode{
     int val = -1, size = 0;
@@ -247,7 +243,6 @@ string solveStep5()  {
         s += v;
     return s;
 }
->>>>>>> ed7b4eab555bf60018f52b0099180131c64eadf7
 string solveStep6()  { /* clue2_frequency_scroll.txt (in clue2.zip) */ return ""; }
 string solveStep7()  { /* s7_freq.txt            */ return ""; }
 string solveStep8()  { /* clue3_tree_map.txt     (in clue3.zip) */ return ""; }
