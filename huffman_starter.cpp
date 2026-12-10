@@ -139,7 +139,47 @@ string solveStep3()  {
     }
     return out;
 }
-string solveStep4()  { /* s4_queue.txt           */ return ""; }
+
+string solveStep4() {
+    string content = readFile("s4_queue.txt");
+    stringstream ss(content);
+
+    priority_queue<
+        pair<int, char>,
+        vector<pair<int, char>>,
+        greater<pair<int, char>>
+    > pq;
+
+    int number;
+    char letter;
+
+    string line;
+
+while (getline(ss, line)) {
+    if (line.empty() || line[0] == '#') {
+        continue;
+    }
+
+    stringstream lineStream(line);
+
+    int number;
+    char letter;
+
+    if (lineStream >> number >> letter) {
+        pq.push({number, letter});
+    }
+}
+
+
+    string ans = "";
+
+    while (!pq.empty()) {
+        ans += pq.top().second;
+        pq.pop();
+    }
+
+    return ans;
+}          
 string solveStep5()  { /* s5_freq.txt            */ return ""; }
 string solveStep6()  { /* clue2_frequency_scroll.txt (in clue2.zip) */ return ""; }
 string solveStep7()  { /* s7_freq.txt            */ return ""; }
