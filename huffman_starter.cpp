@@ -201,28 +201,19 @@ void dfs (HTNode* node, map<int, string> &codes, string &s){
     }
 }
 
-string solveStep5()  {
-    ifstream fin("s5_freq.txt");
-    string s;
-    int part = 0;
+string solveStep5() {
+    string s = partsOf("s5_freq.txt")[0];
+    istringstream ss(s);
 
     auto cmp = [](HTNode* a, HTNode* b){
         return a->size < b->size || (a->size == b->size && a->val < b->val);
     };
 
     multiset<HTNode*, decltype(cmp)> sv(cmp);
-
-    while (getline(fin, s)){
-        if (s[0] == '#'){
-            part++;
-            continue;
-        }
-        if (part == 1){
-            istringstream ss(s);
-            int asciint, freq;
-            ss >> asciint >> freq;
-            sv.insert(new HTNode(asciint, freq));
-        }
+    while ((ss >> ws).peek() != istringstream::traits_type::eof()){
+        int asciint, freq;
+        ss >> asciint >> freq;
+        sv.insert(new HTNode(asciint, freq));
     }
 
     int id = 1000;
@@ -260,19 +251,18 @@ string solveStep6()  {
     parts[1] = onlyBits(parts[1]);
     istringstream ss(parts[0]);
 
-    auto cmp = [](HTNode* a, HTNode* b){
+    auto cmp = [](HTNode* a, HTNode* b) -> bool {
         return a->size < b->size || (a->size == b->size && a->val < b->val);
     };
 
     multiset<HTNode*, decltype(cmp)> sv(cmp);
-    while ((ss >> std::ws).peek() != istringstream::traits_type::eof()){
+    while ((ss >> ws).peek() != istringstream::traits_type::eof()){
         int asciint, freq;
         ss >> asciint >> freq;
         sv.insert(new HTNode(asciint, freq));
     }
 
     int id = 1000;
-
     while (sv.size() > 1){
         HTNode* l = *sv.begin(); 
         sv.erase(sv.begin());
@@ -293,19 +283,55 @@ string solveStep6()  {
     }
     return out;
 }
+
 string solveStep7()  { /* s7_freq.txt            */ return ""; }
-string solveStep8()  { /* clue3_tree_map.txt     (in clue3.zip) */ return ""; }
+string solveStep8()  {
+    vector<string> parts = partsOf("clue3/clue3_tree_map.txt");
+    parts[0] = onlyBits(parts[0]), parts[2] = onlyBits(parts[2]);\
+
+    vector<HTNode*> tree_stack = {new HTNode(-1, -1)}; HTNode* root;
+    for (int i = 1; i < parts[0].size();){
+        char c = parts[0][i];
+        HTNode* temp;
+        if (c == '0')
+            temp = new HTNode(-1, -1), i++;
+        else
+            temp = new HTNode(stoi(parts[0].substr(i+1, 8), nullptr, 2), -1), i += 9;
+
+        while (tree_stack.size() && tree_stack.back()->right != nullptr)
+            root = tree_stack.back(), tree_stack.pop_back();
+
+        if (tree_stack.back()->left == nullptr)
+            tree_stack.back()->left = temp;
+        else
+            tree_stack.back()->right = temp;
+            
+        if (temp->val == -1)
+            tree_stack.push_back(temp);
+    }
+    while (tree_stack.size() && tree_stack.back()->right != nullptr)
+        root = tree_stack.back(), tree_stack.pop_back();
+
+    map<string, char> codes; string s = "";
+    dfs2(root, codes, s);
+
+    string out = "", inter = "";
+    for (char c:parts[2]){
+        inter += c;
+        if (codes.find(inter) != codes.end())
+            out += codes[inter], inter = "";
+    }
+    return out;
+}
 string solveStep9()  { /* s9_bits.txt            */ return ""; }
 string solveStep10() { /* clue4_sealed_box.huff  (in clue4.zip) */ return ""; }
 string solveStep11() { /* clue5_last_lock.huff   (in clue5.zip) */ return ""; }
 string solveStep12() { /* s12_input.txt -> also save your file as s12.huff */ return ""; }
 
 // int main(){
-//     solveStep6();
+//     solveStep8();
 // }
 
-// ----------------------------------------------------------------- main ----
-// Run:  ./huff 3     -> prints step 3's answer and its stage key
 int main(int argc, char** argv) {
     if (argc < 2) { cout << "Usage: ./huff <step 1-12>\n"; return 0; }
     int step = atoi(argv[1]);
