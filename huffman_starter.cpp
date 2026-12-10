@@ -70,7 +70,7 @@ string solveStep2(){
     ifstream fin("s2_table.txt");
     string s;
     int part = 0;
-    map<string, char> sm;
+    map<string, char> codes;
 
     while (getline(fin, s)){
         if (!s.empty() && s[0] == '#'){
@@ -82,7 +82,7 @@ string solveStep2(){
             int asciint; string bitstring;
             ss >> asciint >> bitstring;
             char ascii_char = asciint;
-            sm[bitstring] = ascii_char;
+            codes[bitstring] = ascii_char;
         }
         if (part == 2)
             break;
@@ -91,8 +91,8 @@ string solveStep2(){
     string out = "", inter = "";
     for (char c:s){
         inter += c;
-        if (sm.find(inter) != sm.end())
-            out += sm[inter], inter = "";
+        if (codes.find(inter) != codes.end())
+            out += codes[inter], inter = "";
     }
     return out;
 }
@@ -101,7 +101,7 @@ string solveStep3()  {
     ifstream fin("clue1_codebook.txt");
     string s, sss = "";
     int part = 0;
-    map<string, char> sm;
+    map<string, char> codes;
 
     while (getline(fin, s)){
         if (!s.empty() && s[0] == '#'){
@@ -113,7 +113,7 @@ string solveStep3()  {
             int asciint; string bitstring;
             ss >> asciint >> bitstring;
             char ascii_char = asciint;
-            sm[bitstring] = ascii_char;
+            codes[bitstring] = ascii_char;
         }
         if (part == 3){
             sss += s;
@@ -123,8 +123,8 @@ string solveStep3()  {
     string out = "", inter = "";
     for (char c:sss){
         inter += c;
-        if (sm.find(inter) != sm.end())
-            out += sm[inter], inter = "";
+        if (codes.find(inter) != codes.end())
+            out += codes[inter], inter = "";
     }
     return out;
 }
@@ -169,6 +169,17 @@ struct HTNode {
     HTNode* left = nullptr;
     HTNode* right = nullptr;
 
+    HTNode (int ascii, int freq){
+        this->ascii = ascii;
+        this->freq = freq;
+    }
+
+    HTNode (int ascii, int freq, HTNode* left, HTNode* right){
+        this->ascii = ascii;
+        this->freq = freq;
+        this->left = left;
+        this->right = right;
+    }
     HTNode(int ascii, int freq, int id, HTNode* left = nullptr, HTNode* right = nullptr)
         : ascii(ascii), freq(freq), id(id), left(left), right(right) {}
 };
@@ -185,7 +196,7 @@ HTNode* buildTree(const map<int, int>& freqMap) {
         pq.push(new HTNode(ascii, freq, next_id++));
     }
 
-    while (pq.size() > 1) {
+    while (pq.freq() > 1) {
         HTNode* l = pq.top(); pq.pop();
         HTNode* r = pq.top(); pq.pop();
         pq.push(new HTNode(-1, l->freq + r->freq, next_id++, l, r));
@@ -193,11 +204,10 @@ HTNode* buildTree(const map<int, int>& freqMap) {
     return pq.empty() ? nullptr : pq.top();
 }
 
-void dfs(HTNode* node, map<int, string>& codes, string& s) {
-    if (!node) return;
-    if (node->left == nullptr && node->right == nullptr) {
+void dfs (HTNode* node, map<int, string> &codes, string &s){
+    if (node->left == nullptr)
         codes[node->ascii] = s;
-    } else {
+    else {
         s += '0';
         dfs(node->left, codes, s);
         s.pop_back();
@@ -207,27 +217,34 @@ void dfs(HTNode* node, map<int, string>& codes, string& s) {
     }
 }
 
-void serializeTree(HTNode* node, string& out) {
-    if (!node) return;
-    if (node->left == nullptr && node->right == nullptr) {
-        out += '1';
-        for (int bit = 7; bit >= 0; --bit) {
-            out += ((node->ascii >> bit) & 1) ? '1' : '0';
-        }
-        return;
-    }
-    out += '0';
-    serializeTree(node->left, out);
-    serializeTree(node->right, out);
-}
+string solveStep5()  {
+    ifstream fin("s5_freq.txt");
+    string s;
+    int part = 0;
 
-string solveStep5() {
-    vector<string> parts = partsOf("s5_freq.txt");
-    istringstream in(parts[0]);
-    map<int, int> freqMap;
-    int asciint, freq;
-    while (in >> asciint >> freq) {
-        freqMap[asciint] = freq;
+    auto cmp = [](HTNode* a, HTNode* b){
+        return a->freq < b->freq || (a->freq == b->freq && a->ascii < b->ascii);
+    };
+
+    set<HTNode*, decltype(cmp)> sv(cmp);
+
+    while (getline(fin, s)){
+        if (s[0] == '#'){
+            part++;
+            continue;
+        }
+        if (part == 1){
+            istringstream ss(s);
+            int asciint, freq;
+            ss >> asciint >> freq;
+            sv.insert(new HTNode(asciint, freq));
+        }
+    }
+
+    while (sv.freq() > 1){
+        HTNode* l = *sv.begin(); sv.erase(sv.begin());
+        HTNode* r = *sv.begin(); sv.erase(sv.begin());
+        sv.insert(new HTNode(l->freq+r->freq, l, r));
     }
 
     HTNode* root = buildTree(freqMap);
@@ -235,13 +252,64 @@ string solveStep5() {
     string s = "";
     dfs(root, codes, s);
 
-    string out = "";
-    for (auto& [k, v] : codes)
-        out += v;
-    return out;
+    s = "";
+    for (auto &[k, v]:codes)
+        s += v;
+    return s;
 }
 
-string solveStep6()  { /* clue2_frequency_scroll.txt (in clue2.zip) */ return ""; }
+
+void dfs2 (HTNode* node, map<string, char> &codes, string &s){
+    if (node->left == nullptr)
+        codes[s] = *new char(node->ascii);
+    else {
+        s += '0';
+        dfs2(node->left, codes, s);
+        s.pop_back();
+        s += '1';
+        dfs2(node->right, codes, s);
+        s.pop_back();
+    }
+}
+
+string solveStep6()  {
+    vector<string> parts = partsOf("clue2/clue2_frequency_scroll.txt");
+    parts[1] = onlyBits(parts[1]);
+    istringstream ss(parts[0]);
+
+    auto cmp = [](HTNode* a, HTNode* b){
+        return a->freq < b->freq || (a->freq == b->freq && a->ascii < b->ascii);
+    };
+
+    multiset<HTNode*, decltype(cmp)> sv(cmp);
+    while ((ss >> std::ws).peek() != istringstream::traits_type::eof()){
+        int asciint, freq;
+        ss >> asciint >> freq;
+        sv.insert(new HTNode(asciint, freq));
+    }
+
+    int id = 1000;
+
+    while (sv.freq() > 1){
+        HTNode* l = *sv.begin(); 
+        sv.erase(sv.begin());
+        HTNode* r = *sv.begin(); 
+        sv.erase(sv.begin());
+        sv.insert(new HTNode(id++, l->freq+r->freq, l, r));
+    }
+
+    HTNode* root = *sv.begin();
+    map<string, char> codes; string s = "";
+    dfs2(root, codes, s);
+
+    string out = "", inter = "";
+    for (char c:parts[1]){
+        inter += c;
+        if (codes.find(inter) != codes.end())
+            out += codes[inter], inter = "";
+    }
+    return out;
+}
 
 string solveStep7() {
     vector<string> parts = partsOf("s7_freq.txt");
@@ -263,6 +331,10 @@ string solveStep9()  { /* s9_bits.txt            */ return ""; }
 string solveStep10() { /* clue4_sealed_box.huff  (in clue4.zip) */ return ""; }
 string solveStep11() { /* clue5_last_lock.huff   (in clue5.zip) */ return ""; }
 string solveStep12() { /* s12_input.txt -> also save your file as s12.huff */ return ""; }
+
+// int main(){
+//     solveStep6();
+// }
 
 // ----------------------------------------------------------------- main ----
 // Run:  ./huff 3     -> prints step 3's answer and its stage key
