@@ -15,8 +15,6 @@ using namespace std;
 typedef long long ll;
 #define all(x) x.begin(), x.end()
 
-// ---------------------------------------------------------------- given ----
-// Stage key: run this on your answer and show the number to your teacher.
 const ll MOD = 1000000007LL;
 ll checksum(const string& s) {
     ll h = 0;
@@ -24,15 +22,12 @@ ll checksum(const string& s) {
     return h;
 }
 
-// Reads a whole file (text or binary) into a string of bytes.
 string readFile(const string& path) {
     ifstream in(path, ios::binary);
     if (!in) { cerr << "Cannot open " << path << "\n"; exit(1); }
     return string((istreambuf_iterator<char>(in)), istreambuf_iterator<char>());
 }
 
-// Splits a clue .txt file into its parts. A line starting with "# Part" starts
-// a new part; other "#" lines are skipped. parts[0] = Part A, parts[1] = Part B ...
 vector<string> partsOf(const string& path) {
     istringstream in(readFile(path)); string line; vector<string> parts;
     while (getline(in, line)) {
@@ -46,14 +41,8 @@ vector<string> partsOf(const string& path) {
     return parts;
 }
 
-// Keeps only the '0' and '1' characters (removes line breaks).
 string onlyBits(const string& s) { string b; for (char c : s) if (c == '0' || c == '1') b += c; return b; }
 
-// ------------------------------------------------------------ your code ----
-// Design is YOUR decision. For each step, decide which data structures and
-// helper functions you need, write them above, and return the step's answer
-// (see "Your answer" in the handout). Reuse your earlier helpers - later steps
-// are built from earlier ones. Be ready to explain WHY you chose each structure.
 string solveStep1()  { 
     ifstream fin("s1_text.txt");
     string s; map<char, int> sm;
@@ -139,6 +128,7 @@ string solveStep3()  {
     }
     return out;
 }
+<<<<<<< HEAD
 
 string solveStep4() {
     string content = readFile("s4_queue.txt");
@@ -181,6 +171,83 @@ while (getline(ss, line)) {
     return ans;
 }          
 string solveStep5()  { /* s5_freq.txt            */ return ""; }
+=======
+string solveStep4()  { /* s4_queue.txt           */ return ""; }
+
+struct HTNode{
+    int val = -1, size = 0;
+    HTNode* left = nullptr;
+    HTNode* right = nullptr;
+
+    HTNode (int size){
+        this->size = size;
+     }
+
+    HTNode (int val, int size){
+        this->val = val;
+        this->size = size;
+    }
+
+    HTNode (int size, HTNode* left, HTNode* right){
+        this->size = size;
+        this->left = left;
+        this->right = right;
+    }
+};
+
+void dfs (HTNode* node, map<int, string> &codes, string &s){
+    if (node->left == nullptr)
+        codes[node->val] = s;
+    else {
+        s += '0';
+        dfs(node->left, codes, s);
+        s.pop_back();
+        s += '1';
+        dfs(node->right, codes, s);
+        s.pop_back();
+    }
+}
+
+string solveStep5()  {
+    ifstream fin("s5_freq.txt");
+    string s;
+    int part = 0;
+
+    auto cmp = [](HTNode* a, HTNode* b){
+        return a->size < b->size || (a->size == b->size && a->val < b->val);
+    };
+
+    set<HTNode*, decltype(cmp)> sv(cmp);
+
+    while (getline(fin, s)){
+        if (s[0] == '#'){
+            part++;
+            continue;
+        }
+        if (part == 1){
+            istringstream ss(s);
+            int asciint, freq;
+            ss >> asciint >> freq;
+            sv.insert(new HTNode(asciint, freq));
+        }
+    }
+
+    while (sv.size() > 1){
+        HTNode* l = *sv.begin(); sv.erase(sv.begin());
+        HTNode* r = *sv.begin(); sv.erase(sv.begin());
+        sv.insert(new HTNode(l->size+r->size, l, r));
+    }
+
+    HTNode* root = *sv.begin();
+    map<int, string> codes; s = "";
+    dfs(root, codes, s);
+
+    s = "";
+    for (auto &[k, v]:codes)
+        s += v;
+    return s;
+}
+>>>>>>> ed7b4eab555bf60018f52b0099180131c64eadf7
 string solveStep6()  { /* clue2_frequency_scroll.txt (in clue2.zip) */ return ""; }
 string solveStep7()  { /* s7_freq.txt            */ return ""; }
 string solveStep8()  { /* clue3_tree_map.txt     (in clue3.zip) */ return ""; }
@@ -190,7 +257,7 @@ string solveStep11() { /* clue5_last_lock.huff   (in clue5.zip) */ return ""; }
 string solveStep12() { /* s12_input.txt -> also save your file as s12.huff */ return ""; }
 
 // int main(){
-//     solveStep2();
+//     solveStep5();
 // }
 
 // ----------------------------------------------------------------- main ----
