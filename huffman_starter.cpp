@@ -43,6 +43,88 @@ vector<string> partsOf(const string& path) {
 
 string onlyBits(const string& s) { string b; for (char c : s) if (c == '0' || c == '1') b += c; return b; }
 
+struct HTNode {
+    int ascii = -1, freq = 0;
+    HTNode* left = nullptr;
+    HTNode* right = nullptr;
+
+    HTNode (int ascii, int freq, HTNode* left = nullptr, HTNode* right = nullptr) 
+    : ascii(ascii), freq(freq), left(left), right(right) {}
+};
+
+map<int, int> get_ascii_freq_map (string &freqMap){
+    istringstream in(freqMap);
+    map<int, int> freq_map;
+    int asciint, freq;
+    while (in >> asciint >> freq)
+        freq_map[asciint] = freq;
+    return freq_map;
+}
+
+HTNode* buildTree(const map<int, int>& freqMap) {
+    auto cmp = [](HTNode* a, HTNode* b) {
+        if (a->freq != b->freq) return a->freq > b->freq;
+        return a->ascii > b->ascii;
+    };
+    priority_queue<HTNode*, vector<HTNode*>, decltype(cmp)> pq(cmp);
+
+    for (auto& [ascii, freq] : freqMap) {
+        pq.push(new HTNode(ascii, freq));
+    }
+
+    int id = 1000;
+    while (pq.size() > 1) {
+        HTNode* l = pq.top(); pq.pop();
+        HTNode* r = pq.top(); pq.pop();
+        pq.push(new HTNode(id++, l->freq + r->freq, l, r));
+    }
+    return pq.empty() ? nullptr : pq.top();
+}
+
+void unpack_tree_ascii_to_code (HTNode* node, map<int, string> &codes, string &s){
+    if (node->left == nullptr)
+        codes[node->ascii] = s;
+    else {
+        s += '0', unpack_tree_ascii_to_code(node->left, codes, s), s.pop_back();
+        s += '1', unpack_tree_ascii_to_code(node->right, codes, s), s.pop_back();
+    }
+}
+
+void unpack_tree_code_to_char (HTNode* node, map<string, char> &codes, string &s){
+    if (node->left == nullptr)
+        codes[s] = *new char(node->ascii);
+    else {
+        s += '0', unpack_tree_code_to_char(node->left, codes, s), s.pop_back();
+        s += '1', unpack_tree_code_to_char(node->right, codes, s), s.pop_back();
+    }
+}
+
+void serializeTree(HTNode* node, string& out) {
+    if (!node) return;
+
+    if (node->left == nullptr) {
+        out += '1'+ bitset<8>(node->ascii).to_string();
+        return;
+    }
+
+    out += '0';
+    serializeTree(node->left, out);
+    serializeTree(node->right, out);
+}
+
+HTNode* deserializeTree (string& tree, int &ptr){
+    HTNode* node;
+    if (tree[ptr] == '0')
+        node = new HTNode(-1, -1), ptr++;
+    else {
+        node = new HTNode(stoi(tree.substr(ptr+1, 8), nullptr, 2), -1), ptr += 9;
+        return node;
+    }
+    node->left = deserializeTree(tree, ptr);
+    node->right = deserializeTree(tree, ptr);
+    return node;
+}
+
 string solveStep1()  { 
     ifstream fin("s1_text.txt");
     string s; map<char, int> sm;
@@ -162,102 +244,11 @@ string solveStep4() {
     return ans;
 }
 
-struct HTNode {
-    int ascii = -1; // 0..255 for leaves, -1 for internal nodes
-    int freq = 0;
-    int id = 0;     // sequential tie-breaker per Ineza's Rule
-    HTNode* left = nullptr;
-    HTNode* right = nullptr;
-
-    HTNode (int ascii, int freq){
-        this->ascii = ascii;
-        this->freq = freq;
-    }
-
-    HTNode (int ascii, int freq, HTNode* left, HTNode* right){
-        this->ascii = ascii;
-        this->freq = freq;
-        this->left = left;
-        this->right = right;
-    }
-    HTNode(int ascii, int freq, int id, HTNode* left = nullptr, HTNode* right = nullptr)
-        : ascii(ascii), freq(freq), id(id), left(left), right(right) {}
-};
-
-HTNode* buildTree(const map<int, int>& freqMap) {
-    auto cmp = [](HTNode* a, HTNode* b) {
-        if (a->freq != b->freq) return a->freq > b->freq;
-        return a->id > b->id;
-    };
-    priority_queue<HTNode*, vector<HTNode*>, decltype(cmp)> pq(cmp);
-
-    int next_id = 0;
-    for (auto& [ascii, freq] : freqMap) {
-        pq.push(new HTNode(ascii, freq, next_id++));
-    }
-
-    while (pq.size() > 1) {
-        HTNode* l = pq.top(); pq.pop();
-        HTNode* r = pq.top(); pq.pop();
-        pq.push(new HTNode(-1, l->freq + r->freq, next_id++, l, r));
-    }
-    return pq.empty() ? nullptr : pq.top();
-}
-
-void serializeTree(HTNode* node, string& out) {
-    if (!node) return;
-
-    if (node->left == nullptr && node->right == nullptr) {
-        out += '1';
-        for (int bit = 7; bit >= 0; --bit) {
-            out += ((node->ascii >> bit) & 1) ? '1' : '0';
-        }
-        return;
-    }
-
-    out += '0';
-    serializeTree(node->left, out);
-    serializeTree(node->right, out);
-}
-
-void dfs (HTNode* node, map<int, string> &codes, string &s){
-    if (node->left == nullptr)
-        codes[node->ascii] = s;
-    else {
-        s += '0';
-        dfs(node->left, codes, s);
-        s.pop_back();
-        s += '1';
-        dfs(node->right, codes, s);
-        s.pop_back();
-    }
-}
-
 string solveStep5() {
-    string s = partsOf("s5_freq.txt")[0];
-    istringstream ss(s);
-
-    auto cmp = [](HTNode* a, HTNode* b){
-        return a->freq < b->freq || (a->freq == b->freq && a->ascii < b->ascii);
-    };
-
-    multiset<HTNode*, decltype(cmp)> sv(cmp);
-    while ((ss >> ws).peek() != istringstream::traits_type::eof()){
-        int asciint, freq;
-        ss >> asciint >> freq;
-        sv.insert(new HTNode(asciint, freq));
-    }
-
-    int id = 1000;
-    while (sv.size() > 1){
-        HTNode* l = *sv.begin(); sv.erase(sv.begin());
-        HTNode* r = *sv.begin(); sv.erase(sv.begin());
-        sv.insert(new HTNode(id++, l->freq+r->freq, l, r));
-    }
-
-    HTNode* root = *sv.begin();
-    map<int, string> codes; s = "";
-    dfs(root, codes, s);
+    HTNode* root = buildTree(get_ascii_freq_map(partsOf("s5_freq.txt")[0]));
+    map<int, string> codes; 
+    string s = "";
+    unpack_tree_ascii_to_code(root, codes, s);
 
     s = "";
     for (auto &[k, v]:codes)
@@ -265,49 +256,13 @@ string solveStep5() {
     return s;
 }
 
-
-void dfs2 (HTNode* node, map<string, char> &codes, string &s){
-    if (node->left == nullptr)
-        codes[s] = *new char(node->ascii);
-    else {
-        s += '0';
-        dfs2(node->left, codes, s);
-        s.pop_back();
-        s += '1';
-        dfs2(node->right, codes, s);
-        s.pop_back();
-    }
-}
-
 string solveStep6()  {
     vector<string> parts = partsOf("clue2/clue2_frequency_scroll.txt");
     parts[1] = onlyBits(parts[1]);
-    istringstream ss(parts[0]);
 
-    auto cmp = [](HTNode* a, HTNode* b){
-        return a->freq < b->freq || (a->freq == b->freq && a->ascii < b->ascii);
-    };
-
-    multiset<HTNode*, decltype(cmp)> sv(cmp);
-    while ((ss >> ws).peek() != istringstream::traits_type::eof()){
-        int asciint, freq;
-        ss >> asciint >> freq;
-        sv.insert(new HTNode(asciint, freq));
-    }
-
-    int id = 1000;
-
-    while (sv.size() > 1){
-        HTNode* l = *sv.begin(); 
-        sv.erase(sv.begin());
-        HTNode* r = *sv.begin(); 
-        sv.erase(sv.begin());
-        sv.insert(new HTNode(id++, l->freq+r->freq, l, r));
-    }
-
-    HTNode* root = *sv.begin();
+    HTNode* root = buildTree(get_ascii_freq_map(parts[0]));
     map<string, char> codes; string s = "";
-    dfs2(root, codes, s);
+    unpack_tree_code_to_char(root, codes, s);
 
     string out = "", inter = "";
     for (char c:parts[1]){
@@ -335,33 +290,12 @@ string solveStep7() {
 
 string solveStep8()  {
     vector<string> parts = partsOf("clue3/clue3_tree_map.txt");
-    parts[0] = onlyBits(parts[0]), parts[2] = onlyBits(parts[2]);\
+    parts[0] = onlyBits(parts[0]), parts[2] = onlyBits(parts[2]);
 
-    vector<HTNode*> tree_stack = {new HTNode(-1, -1)}; HTNode* root;
-    for (int i = 1; i < parts[0].size();){
-        char c = parts[0][i];
-        HTNode* temp;
-        if (c == '0')
-            temp = new HTNode(-1, -1), i++;
-        else
-            temp = new HTNode(stoi(parts[0].substr(i+1, 8), nullptr, 2), -1), i += 9;
-
-        while (tree_stack.size() && tree_stack.back()->right != nullptr)
-            root = tree_stack.back(), tree_stack.pop_back();
-
-        if (tree_stack.back()->left == nullptr)
-            tree_stack.back()->left = temp;
-        else
-            tree_stack.back()->right = temp;
-            
-        if (temp->ascii == -1)
-            tree_stack.push_back(temp);
-    }
-    while (tree_stack.size() && tree_stack.back()->right != nullptr)
-        root = tree_stack.back(), tree_stack.pop_back();
-
+    int ptr = 0;
+    HTNode* root = deserializeTree(parts[0], ptr);
     map<string, char> codes; string s = "";
-    dfs2(root, codes, s);
+    unpack_tree_code_to_char(root, codes, s);
 
     string out = "", inter = "";
     for (char c:parts[2]){
@@ -377,7 +311,7 @@ string solveStep11() { /* clue5_last_lock.huff   (in clue5.zip) */ return ""; }
 string solveStep12() { /* s12_input.txt -> also save your file as s12.huff */ return ""; }
 
 // int main(){
-//     solveStep8();
+//     solveStep6();
 // }
 
 int main(int argc, char** argv) {
