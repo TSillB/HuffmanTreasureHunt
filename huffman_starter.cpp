@@ -52,8 +52,13 @@ struct HTNode {
     : ascii(ascii), freq(freq), left(left), right(right) {}
 };
 
-map<int, int> get_ascii_freq_map (string &freqMap){
-    istringstream in(freqMap);
+void trim_new_lines(std::string& str) {
+    str.erase(str.find_last_not_of('\n') + 1);
+    str.erase(0, str.find_first_not_of('\n'));
+}
+
+map<int, int> get_ascii_freq_map_from_table(string& table){
+    istringstream in(table);
     map<int, int> freq_map;
     int asciint, freq;
     while (in >> asciint >> freq)
@@ -61,16 +66,36 @@ map<int, int> get_ascii_freq_map (string &freqMap){
     return freq_map;
 }
 
+map<string, char> get_code_table(string& codeTable){
+    istringstream in(codeTable);
+    map<string, char> code_table;
+    string bitstring; int asciint;
+    while (in >> asciint >> bitstring)
+        code_table[bitstring] = *new char(asciint);
+    return code_table;
+}
+
+string decode_message_from_code_table (string& msg, map<string, char> &codes){
+    string out = "", inter = "";
+    for (char c:msg){
+        inter += c;
+        if (codes.find(inter) != codes.end())
+            out += codes[inter], inter = "";
+    }
+    return out;
+}
+
 HTNode* buildTree(const map<int, int>& freqMap) {
     auto cmp = [](HTNode* a, HTNode* b) {
-        if (a->freq != b->freq) return a->freq > b->freq;
+        if (a->freq != b->freq) 
+            return a->freq > b->freq;
         return a->ascii > b->ascii;
     };
+
     priority_queue<HTNode*, vector<HTNode*>, decltype(cmp)> pq(cmp);
 
-    for (auto& [ascii, freq] : freqMap) {
+    for (auto& [ascii, freq] : freqMap) 
         pq.push(new HTNode(ascii, freq));
-    }
 
     int id = 1000;
     while (pq.size() > 1) {
@@ -78,7 +103,7 @@ HTNode* buildTree(const map<int, int>& freqMap) {
         HTNode* r = pq.top(); pq.pop();
         pq.push(new HTNode(id++, l->freq + r->freq, l, r));
     }
-    return pq.empty() ? nullptr : pq.top();
+    return pq.top();
 }
 
 void unpack_tree_ascii_to_code (HTNode* node, map<int, string> &codes, string &s){
@@ -100,7 +125,8 @@ void unpack_tree_code_to_char (HTNode* node, map<string, char> &codes, string &s
 }
 
 void serializeTree(HTNode* node, string& out) {
-    if (!node) return;
+    if (!node) 
+        return;
 
     if (node->left == nullptr) {
         out += '1'+ bitset<8>(node->ascii).to_string();
@@ -126,126 +152,60 @@ HTNode* deserializeTree (string& tree, int &ptr){
 }
 
 string solveStep1()  { 
-    ifstream fin("s1_text.txt");
-    string s; map<char, int> sm;
-    
-    while (getline(fin, s)){
-        for (char c:s)
-            sm[c]++;
-    }
+    string text = partsOf("s1_text.txt")[0];
+    trim_new_lines(text);
+    map<char, int> freq_map;
+    for (char c:text)
+        freq_map[c]++;
 
-    vector<pair<int, char>> sv;
-    for (auto &[k, v]:sm)
-        sv.push_back({v, k});
-    sort(all(sv), [](pair<int, char> &a, pair<int, char> &b){
+    vector<pair<int, char>> freq_vect;
+    for (auto &[k, v]:freq_map)
+        freq_vect.push_back({v, k});
+
+    sort(all(freq_vect), [](pair<int, char> &a, pair<int, char> &b){
         return a.first > b.first || (a.first == b.first && a.second < b.second);
     });
 
     string out = "";
-    for (pair<int, char> x:sv)
+    for (pair<int, char> &x:freq_vect)
         out += x.second;
-    
     return out;
 }
 
 string solveStep2(){ 
-    ifstream fin("s2_table.txt");
-    string s;
-    int part = 0;
-    map<string, char> codes;
+    vector<string> parts = partsOf("s2_table.txt");
+    map<string, char> codes = get_code_table(parts[0]);
 
-    while (getline(fin, s)){
-        if (!s.empty() && s[0] == '#'){
-            part++;
-            continue;
-        }
-        if (part == 1){
-            istringstream ss(s);
-            int asciint; string bitstring;
-            ss >> asciint >> bitstring;
-            char ascii_char = asciint;
-            codes[bitstring] = ascii_char;
-        }
-        if (part == 2)
-            break;
-    }
-
-    string out = "", inter = "";
-    for (char c:s){
-        inter += c;
-        if (codes.find(inter) != codes.end())
-            out += codes[inter], inter = "";
-    }
-    return out;
+    return decode_message_from_code_table(parts[1], codes);
 }
 
 string solveStep3()  { 
-    ifstream fin("clue1_codebook.txt");
-    string s, sss = "";
-    int part = 0;
-    map<string, char> codes;
+    vector<string> parts = partsOf("clue1_codebook.txt");
+    map<string, char> codes = get_code_table(parts[0]);
+    parts[1] = onlyBits(parts[1]);
 
-    while (getline(fin, s)){
-        if (!s.empty() && s[0] == '#'){
-            part++;
-            continue;
-        }
-        if (part == 2){
-            istringstream ss(s);
-            int asciint; string bitstring;
-            ss >> asciint >> bitstring;
-            char ascii_char = asciint;
-            codes[bitstring] = ascii_char;
-        }
-        if (part == 3){
-            sss += s;
-        }
-    }
-
-    string out = "", inter = "";
-    for (char c:sss){
-        inter += c;
-        if (codes.find(inter) != codes.end())
-            out += codes[inter], inter = "";
-    }
-    return out;
+    return decode_message_from_code_table(parts[1], codes);
 }
 
 string solveStep4() {
-    string content = readFile("s4_queue.txt");
-    stringstream ss(content);
+    string parts = partsOf("s4_queue.txt")[0];
+    istringstream in(parts);
 
-    priority_queue<
-        pair<int, char>,
-        vector<pair<int, char>>,
-        greater<pair<int, char>>
-    > pq;
+    priority_queue<pair<int, char>, vector<pair<int, char>>, greater<pair<int, char>>> pq;
 
-    string line;
-    while (getline(ss, line)) {
-        if (line.empty() || line[0] == '#') {
-            continue;
-        }
-
-        stringstream lineStream(line);
-        int number;
-        char letter;
-        if (lineStream >> number >> letter) {
-            pq.push({number, letter});
-        }
-    }
+    int number; char letter;
+    while (in >> number >> letter) 
+        pq.push({number, letter});
 
     string ans = "";
-    while (!pq.empty()) {
-        ans += pq.top().second;
-        pq.pop();
-    }
+    while (!pq.empty())
+        ans += pq.top().second, pq.pop();
 
     return ans;
 }
 
 string solveStep5() {
-    HTNode* root = buildTree(get_ascii_freq_map(partsOf("s5_freq.txt")[0]));
+    HTNode* root = buildTree(get_ascii_freq_map_from_table(partsOf("s5_freq.txt")[0]));
     map<int, string> codes; 
     string s = "";
     unpack_tree_ascii_to_code(root, codes, s);
@@ -260,7 +220,7 @@ string solveStep6()  {
     vector<string> parts = partsOf("clue2/clue2_frequency_scroll.txt");
     parts[1] = onlyBits(parts[1]);
 
-    HTNode* root = buildTree(get_ascii_freq_map(parts[0]));
+    HTNode* root = buildTree(get_ascii_freq_map_from_table(parts[0]));
     map<string, char> codes; string s = "";
     unpack_tree_code_to_char(root, codes, s);
 
@@ -276,7 +236,7 @@ string solveStep6()  {
 string solveStep7() {
     vector<string> parts = partsOf("s7_freq.txt");
 
-    HTNode* root = buildTree(get_ascii_freq_map(parts[0]));
+    HTNode* root = buildTree(get_ascii_freq_map_from_table(parts[0]));
     string out = "";
     serializeTree(root, out);
     return out;
@@ -299,13 +259,14 @@ string solveStep8()  {
     }
     return out;
 }
+
 string solveStep9()  { /* s9_bits.txt            */ return ""; }
 string solveStep10() { /* clue4_sealed_box.huff  (in clue4.zip) */ return ""; }
 string solveStep11() { /* clue5_last_lock.huff   (in clue5.zip) */ return ""; }
 string solveStep12() { /* s12_input.txt -> also save your file as s12.huff */ return ""; }
 
 // int main(){
-//     solveStep6();
+//     solveStep1();
 // }
 
 int main(int argc, char** argv) {
