@@ -52,7 +52,7 @@ struct HTNode {
     : ascii(ascii), freq(freq), left(left), right(right) {}
 };
 
-void trim_new_lines(std::string& str) {
+void trim_new_lines(string& str) {
     str.erase(str.find_last_not_of('\n') + 1);
     str.erase(0, str.find_first_not_of('\n'));
 }
@@ -129,7 +129,7 @@ void serializeTree(HTNode* node, string& out) {
         return;
 
     if (node->left == nullptr) {
-        out += '1'+ bitset<8>(node->ascii).to_string();
+        out += '1'+bitset<8>(node->ascii).to_string();
         return;
     }
 
@@ -251,22 +251,27 @@ string solveStep8()  {
     map<string, char> codes; string s = "";
     unpack_tree_code_to_char(root, codes, s);
 
-    string out = "", inter = "";
-    for (char c:parts[2]){
-        inter += c;
-        if (codes.find(inter) != codes.end())
-            out += codes[inter], inter = "";
-    }
-    return out;
+    return decode_message_from_code_table(parts[2], codes);
 }
 
-string solveStep9()  { /* s9_bits.txt            */ return ""; }
+string solveStep9()  {
+    string bits = partsOf("s9_bits.txt")[0];
+    trim_new_lines(bits);
+
+    while (bits.size()%8)
+        bits += '0';
+
+    string hex_chars = "0123456789ABCDEF", out = "";
+    for (int i = 0; i < bits.size(); i += 4)
+        out += hex_chars[stoi(bits.substr(i, 4), nullptr, 2)];
+    return out; 
+}
 string solveStep10() { /* clue4_sealed_box.huff  (in clue4.zip) */ return ""; }
 string solveStep11() { /* clue5_last_lock.huff   (in clue5.zip) */ return ""; }
 string solveStep12() { /* s12_input.txt -> also save your file as s12.huff */ return ""; }
 
 // int main(){
-//     solveStep1();
+//     solveStep9();
 // }
 
 int main(int argc, char** argv) {
