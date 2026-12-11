@@ -275,14 +275,8 @@ string solveStep6()  {
 
 string solveStep7() {
     vector<string> parts = partsOf("s7_freq.txt");
-    istringstream in(parts[0]);
-    map<int, int> freqMap;
-    int asciint, freq;
-    while (in >> asciint >> freq) {
-        freqMap[asciint] = freq;
-    }
 
-    HTNode* root = buildTree(freqMap);
+    HTNode* root = buildTree(get_ascii_freq_map(parts[0]));
     string out = "";
     serializeTree(root, out);
     return out;
